@@ -127,6 +127,27 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color
 #dead h1{color:var(--red)}
 #dead .pn{align-items:center;text-align:center}#dead .s{text-align:center}
 #chatw{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:8;display:none;width:min(520px,92vw)}#chatw input{width:100%;box-sizing:border-box;background:rgba(10,12,10,.92);border:1px solid var(--red);color:var(--ink2);font:16px Georgia,serif;padding:11px 14px;outline:none}
+/* oyuncu aktif */
+.plive{display:inline-flex;align-items:center;gap:9px;font-size:13px;letter-spacing:.05em;padding:6px 16px;border:1px solid var(--line);background:rgba(0,0,0,.4);color:var(--ink2);cursor:pointer;user-select:none}
+.plive:hover{border-color:var(--red)}
+.pdot{width:9px;height:9px;border-radius:50%;background:#6b6b5c;display:inline-block;flex:none}
+.plive.on .pdot,.pdot.on{background:#46c35a;box-shadow:0 0 8px #46c35a;animation:pls 1.8s infinite}
+.pdot.idle{background:#8a8570}.pdot.k-in{background:#46c35a}.pdot.k-play{background:var(--red2)}.pdot.k-out{background:#6b6b5c}
+@keyframes pls{50%{opacity:.4}}
+#players .pn{width:min(760px,95vw)}
+#pbody{flex:1;min-height:0;overflow:auto;padding-right:6px;display:flex;flex-direction:column;gap:12px}
+.psum{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.psum span{font-size:12px;padding:5px 12px;border:1px solid var(--line);background:rgba(0,0,0,.4);color:#a9a28a}
+.psum b{color:var(--ink2);font-weight:normal;margin-left:8px;font-size:14px}
+.pst{text-align:center;max-width:none;color:#b58a5a}.pst.ok{color:#7fcf8a}
+.pr{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.6fr) minmax(0,.75fr) minmax(0,.8fr);gap:8px;align-items:center;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px}
+.pr.h{font:900 11px var(--imp);letter-spacing:.18em;color:var(--red);padding-bottom:5px}
+.pr b{font-weight:normal;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn1{display:flex;align-items:center;gap:8px;min-width:0}
+.ps{opacity:.85;line-height:1.3}.ps.pl{color:#e8a58f;opacity:1}
+.pl{display:flex;align-items:center;gap:10px;font-size:12.5px;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,.05)}
+.pl time{flex:none;min-width:84px;opacity:.55;font-size:12px}
+@media(max-width:480px){.pr{font-size:12px;gap:5px;grid-template-columns:minmax(0,1.6fr) minmax(0,1.4fr) minmax(0,.75fr) minmax(0,.8fr)}.pl time{min-width:70px}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="menu" class="ov on">
@@ -134,9 +155,11 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color
  <div class="stack">
   <button class="btn pri big" onclick="show('modes')">HAYATTA KAL</button>
   <button class="btn big2" onclick="openRooms()">ÇEVRİMİÇİ</button>
+  <button class="btn" onclick="openPlayers()">OYUNCU AKTİF <span id="pbc"></span></button>
   <button class="btn" onclick="openSet('menu')">AYARLAR</button>
   <button class="btn" onclick="toggleHelp()">NASIL OYNANIR?</button>
  </div>
+ <div id="plive" class="plive" role="button" tabindex="0" onclick="openPlayers()" onkeydown="if(event.key=='Enter')openPlayers()"><i class="pdot"></i><span id="pcnt">Bağlanılıyor…</span></div>
  <div id="help" class="pn hlp" style="display:none"></div>
  <div id="st" class="chips"></div>
 </div>
@@ -183,6 +206,25 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color
  <div id="rlist"></div>
  <p id="rmsg" class="s" style="min-height:18px;color:#ffb070"></p>
  <div class="ft"><button class="btn" onclick="closeRooms()">← Geri</button></div>
+</div></div>
+<div id="nickask" class="ov"><div class="pn narrow">
+ <h3 class="ttl">TAKMA ADIN</h3>
+ <p class="s" style="text-align:center">Oyuncu listesinde ve çevrimiçi odalarda bu adla görüneceksin. İstediğin zaman değiştirebilirsin.</p>
+ <input id="nickin" class="inp" maxlength="14" autocomplete="off" placeholder="Takma adını yaz" onkeydown="if(event.key=='Enter')nickOk()" style="width:100%;box-sizing:border-box;text-align:center">
+ <p id="nickerr" class="s" style="text-align:center;color:#ffb070;min-height:16px;margin:0"></p>
+ <div class="ft"><button class="btn pri" onclick="nickOk()">DEVAM</button></div>
+</div></div>
+<div id="players" class="ov"><div class="pn wide">
+ <h3 class="ttl">OYUNCU AKTİF</h3>
+ <div id="pbody">
+  <p id="pstat" class="s pst">Bağlanılıyor…</p>
+  <div class="r"><div class="rl"><b>Takma adın</b><small>Oyuncu listesinde bu adla görünürsün</small></div><input id="pnick" class="inp" maxlength="14" autocomplete="off" onchange="nickSave(this)" onkeydown="if(event.key=='Enter')this.blur()" style="width:170px"></div>
+  <div id="psum" class="psum"></div>
+  <div><div class="sec">ŞU AN AKTİF OYUNCULAR</div><div id="plist"></div></div>
+  <div><div class="sec">SON HAREKETLER</div><div id="plog"></div></div>
+  <p class="s">Sayaç, oyunu şu an açık olan oyuncuları gösterir. Liste yalnızca takma adları içerir; hareket geçmişi bağlı olan oyuncuların cihazlarında tutulur.</p>
+ </div>
+ <div class="ft"><button class="btn" onclick="closePlayers()">← Geri</button></div>
 </div></div>
 <div id="lobby" class="ov"><div class="pn wide">
  <h3 class="ttl">ODA <span id="lcode"></span></h3>
@@ -1720,4 +1762,176 @@ function drawFx2(){for(const s of spits){const c=P(s.x,s.y);ctx.save();ctx.globa
   ctx.restore()}}
 IT.ar={n:'Tüfek mermisi',w:.05};IC.ar='#8a7a30';IC.smg='#3a3e44';IC.mg='#2c2f34';IC.sniper='#3a4a3a';IC.axe='#9aa4ac';IC.fist='#d8a47c';
 initTex();applyKeyLabels();newRun();menuStats();requestAnimationFrame(loop);
+</script>
+<script>
+/* ========== OYUNCU AKTİF · anlık çevrimiçi oyuncu sayacı ==========
+   Sunucusuz çalışır (PeerJS): açık sekmelerden biri "merkez" olur, diğerleri ona bağlanır.
+   Merkez kapanırsa kalan sekmelerden biri otomatik devralır. Oyun koduna dokunmaz. */
+(function(){
+'use strict';
+const PID='lfdz-presence-v1',HB=8000,SNAP=5000,STALE=30000,SILENT=22000,LOGMAX=60,MAXU=150,MAXC=300,
+ PM={endless:'Sonsuz',waves:'Dalga',story:'Hikaye',rev:'Tersine Dünya'},ST={menu:1,play:1,net:1,lobby:1},KD={in:1,play:1,out:1},
+ $=id=>document.getElementById(id);
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const rr=()=>(Math.random().toString(36)+'0000000000').slice(2,10),rid=()=>rr()+rr();
+const okId=s=>typeof s==='string'&&/^[a-z0-9]{4,24}$/.test(s);
+const cn=s=>String(s==null?'':s).replace(/[\u0000-\u001f<>&"']/g,'').trim().slice(0,14)||'Oyuncu';
+const num=(v,d)=>{v=+v;return isFinite(v)?v:d};
+let uid=lsGet('lfdz_uid');if(!okId(uid)){uid=rid();lsSet('lfdz_uid',uid)}
+const mySid=rid(),t0=Date.now();
+const P={role:0,status:'connecting',peer:null,cli:null,conn:null,view:null,rcv:0,sig:'',sent:0,bye:0,busy:0,fail:0,timer:0,logKey:''};
+const U=new Map(),LO=new Map(),H={log:[]};let dirty=0,lastB=0;
+
+/* ---------- bu sekmenin durumu ---------- */
+function myName(){let n;try{n=S.nick}catch(e){}return n?cn(n):''}
+function mine(){let st='menu',m='';
+ try{const mo=PM[mode]?mode:'endless';
+  if(NET&&NET.room){st=NET.live?'net':'lobby';m=NET.live?mo:''}
+  else if(state==='play'||state==='pause'||state==='inv'||state==='loot'||state==='story'){st='play';m=mo}}catch(e){}
+ return{st,m}}
+
+/* ---------- merkez (hub) tarafı ---------- */
+function log(k,n,x){H.log.push({ts:Date.now(),k,n,x:x==null?'':x});if(H.log.length>LOGMAX)H.log.shift();dirty=1}
+const sameUid=(id,skip)=>{for(const u of U.values())if(u.uid===id&&u.sid!==skip)return 1;return 0};
+function upsert(sid,id,name,st,m,ja,c){const now=Date.now();let u=U.get(sid),ch=0;
+ if(!u){u={sid,uid:id,name,st:'menu',m:'',join:now-Math.min(Math.max(num(ja,0),0),6048e5),play:0,last:now,c:c||null};
+  const first=!sameUid(id,sid);U.set(sid,u);ch=1;
+  if(first){const lo=LO.get(id);LO.delete(id);
+   if(lo&&now-lo.ts<90000){const i=H.log.indexOf(lo.e);if(i>=0)H.log.splice(i,1);u.join=Math.min(u.join,lo.u.join);u.st=lo.u.st;u.m=lo.u.m;u.play=lo.u.play}
+   else log('in',name)}}
+ const was=u.st==='play'||u.st==='net',pl=st==='play'||st==='net';const wasM=u.m;
+ if(u.name!==name||u.st!==st||u.m!==m)ch=1;
+ u.name=name;u.st=st;u.m=m;u.last=now;if(c)u.c=c;
+ if(pl&&(!was||(wasM!==m&&st==='play'))){if(!was)u.play=now;log('play',name,st==='net'?'net':m)}else if(!pl&&was)u.play=0;
+ if(ch)dirty=1}
+function drop(sid){const u=U.get(sid);if(!u)return;U.delete(sid);dirty=1;if(!sameUid(u.uid,sid)){log('out',u.name,Date.now()-u.join);LO.set(u.uid,{e:H.log[H.log.length-1],ts:Date.now(),u})}}
+function snap(now){const us=[...U.values()].slice(0,MAXU).map(u=>({s:u.sid,i:u.uid,n:u.name,st:u.st,m:u.m,ja:now-u.join,pa:u.play?now-u.play:0}));
+ return{t:'snap',u:us,l:H.log.slice().reverse().map(e=>({a:now-e.ts,k:e.k,n:e.n,x:e.x}))}}
+function broadcast(now){dirty=0;lastB=now;const s=snap(now);applySnap(s);const seen=new Set();
+ for(const u of U.values()){const c=u.c;if(c&&!seen.has(c)&&c.open){seen.add(c);try{c.send(s)}catch(e){}}}}
+function hubTick(now){for(const[k,v]of LO)if(now-v.ts>90000)LO.delete(k);
+ for(const u of [...U.values()])if(u.sid!==mySid&&now-u.last>STALE)drop(u.sid);
+ if((dirty&&now-lastB>=1000)||now-lastB>=SNAP)broadcast(now)}
+function hubAccept(c){if(!c)return;
+ let n=0;for(const u of U.values())if(u.c)n++;
+ if(n>=MAXC){try{c.close()}catch(e){}return}
+ c.on('data',m=>{if(!m||typeof m!=='object')return;
+  if(m.t==='hi'||m.t==='u'){if(!okId(m.sid)||!okId(m.uid))return;
+   if(!c._sid)c._sid=m.sid;else if(c._sid!==m.sid)return;
+   upsert(m.sid,m.uid,cn(m.n),ST[m.st]?m.st:'menu',PM[m.m]?m.m:'',m.ja,c);
+   if(m.t==='hi'&&c.open){try{c.send(snap(Date.now()))}catch(e){}}}
+  else if(m.t==='bye'&&c._sid&&c._sid===m.sid)drop(m.sid)});
+ c.on('close',()=>{const s=c._sid;if(s)setTimeout(()=>{const u=U.get(s);if(u&&u.c===c)drop(s)},4000)});
+ c.on('error',()=>{})}
+function becomeHub(pr){
+ if(P.cli){try{P.cli.destroy()}catch(e){}P.cli=null}
+ P.peer=pr;P.role=1;P.status='online';P.fail=0;
+ let seed=P.view?P.view.log:null;
+ if(!seed){try{seed=JSON.parse(lsGet('lfdz_plog')||'[]')}catch(e){seed=[]}}
+ H.log=(Array.isArray(seed)?seed:[]).filter(e=>e&&KD[e.k]&&isFinite(e.ts)).slice(0,LOGMAX).map(e=>({ts:+e.ts,k:e.k,n:cn(e.n),x:e.x==null?'':e.x})).reverse();
+ U.clear();LO.clear();const now=Date.now();
+ if(P.view)for(const v of P.view.users)U.set(v.sid,{sid:v.sid,uid:v.uid,name:v.name,st:v.st,m:v.m,join:v.jt,play:v.pt||0,last:now-(STALE-12000),c:null});
+ const me=mine();upsert(mySid,uid,myName(),me.st,me.m,now-t0,null);dirty=1;lastB=0;
+ pr.on('connection',hubAccept);
+ pr.on('disconnected',()=>{try{pr.reconnect()}catch(e){}});
+ pr.on('error',()=>{});
+ pr.on('close',()=>{if(P.peer===pr){P.peer=null;P.role=0;P.status='connecting';schedule(1200+Math.random()*1500)}});
+ broadcast(now)}
+
+/* ---------- görünüm (hub ve istemci için ortak) ---------- */
+function applySnap(s){if(!s||s.t!=='snap'||!Array.isArray(s.u)||!Array.isArray(s.l))return;const now=Date.now(),us=[],lg=[];
+ for(const u of s.u.slice(0,MAXU)){if(!u||!okId(u.s)||!okId(u.i))continue;
+  us.push({sid:u.s,uid:u.i,name:cn(u.n),st:ST[u.st]?u.st:'menu',m:PM[u.m]?u.m:'',jt:now-num(u.ja,0),pt:u.pa>0?now-num(u.pa,0):0})}
+ for(const e of s.l.slice(0,LOGMAX)){if(!e||!KD[e.k])continue;lg.push({ts:now-num(e.a,0),k:e.k,n:cn(e.n),x:e.k==='out'?num(e.x,0):(e.x==='net'||PM[e.x]?e.x:'')})}
+ P.view={rcv:now,users:us,log:lg};P.rcv=now;
+ const key=lg.length+'|'+(lg[0]?lg[0].k+lg[0].n+Math.round(lg[0].ts/1000):'');
+ if(key!==P.logKey){P.logKey=key;try{lsSet('lfdz_plog',JSON.stringify(lg))}catch(e){}}}
+function groups(){const v=P.view;if(!v)return[];const pr={net:4,play:3,lobby:2,menu:1},m=new Map();
+ for(const u of v.users){let g=m.get(u.uid);if(!g){g={uid:u.uid,main:u,join:u.jt};m.set(u.uid,g)}g.join=Math.min(g.join,u.jt);if(pr[u.st]>pr[g.main.st])g.main=u}
+ return[...m.values()].sort((a,b)=>pr[b.main.st]-pr[a.main.st]||a.join-b.join)}
+const isPl=g=>g.main.st==='play'||g.main.st==='net';
+
+/* ---------- istemci tarafı + merkez seçimi ---------- */
+function schedule(ms){clearTimeout(P.timer);P.timer=setTimeout(elect,ms)}
+function lost(){if(P.conn){try{P.conn.close()}catch(e){}}P.conn=null;if(P.role===2){P.role=0;P.status='connecting';schedule(300+Math.random()*2200)}}
+async function elect(){if(P.busy||P.role)return;if(!myName()){schedule(1000);return}P.busy=1;if(!P.view)P.status='connecting';
+ try{await loadPeer();let pr=null;
+  try{pr=await mkPeer(PID)}catch(e){if(!e||e.type!=='unavailable-id')throw e}
+  if(pr){becomeHub(pr);return}
+  const cp=(P.cli&&!P.cli.destroyed&&!P.cli.disconnected)?P.cli:await mkPeer();P.cli=cp;
+  const c=cp.connect(PID,{reliable:true,serialization:'json'});
+  await new Promise((ok,no)=>{const t=setTimeout(()=>no({type:'timeout'}),7000);c.on('open',()=>{clearTimeout(t);ok()});c.on('error',e=>{clearTimeout(t);no(e)});cp.once('error',e=>{clearTimeout(t);no(e)})});
+  P.conn=c;P.role=2;P.status='online';P.fail=0;P.rcv=Date.now();P.sig='';P.sent=0;
+  c.on('data',m=>{if(m&&m.t==='snap')applySnap(m)});
+  c.on('close',()=>{if(P.conn===c)lost()});c.on('error',()=>{if(P.conn===c)lost()})}
+ catch(e){P.fail++;P.status=P.view?'connecting':'offline';
+  try{if(P.cli&&e&&e.type!=='peer-unavailable'){P.cli.destroy();P.cli=null}}catch(x){}
+  schedule(e&&e.type==='peer-unavailable'?800+Math.random()*800:Math.min(30000,3000*P.fail)+Math.random()*1500)}
+ finally{P.busy=0}}
+
+function tick(){const now=Date.now(),me=mine(),name=myName();
+ if(!name){pill();return}
+ if(P.role===1){upsert(mySid,uid,name,me.st,me.m,now-t0,null);hubTick(now)}
+ else if(P.role===2){const c=P.conn;
+  if(c&&c.open){const sig=name+'|'+me.st+'|'+me.m;
+   if(sig!==P.sig||now-P.sent>=HB||P.bye){try{c.send({t:P.bye?'hi':'u',sid:mySid,uid,n:name,st:me.st,m:me.m,ja:now-t0})}catch(e){}P.sig=sig;P.sent=now;P.bye=0}
+   if(now-P.rcv>SILENT)lost()}
+  else lost()}
+ pill();const pn=$('players');if(pn&&pn.classList.contains('on'))panel()}
+
+/* ---------- arayüz ---------- */
+const hm=ts=>{const d=new Date(ts),t=d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===new Date().toDateString()?t:d.toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'})+' '+t};
+const dur=ms=>{ms=Math.max(0,ms);const s=ms/1000|0;if(s<60)return s+' sn';const m=s/60|0;if(m<60)return m+' dk';return(m/60|0)+' sa '+String(m%60).padStart(2,'0')+' dk'};
+const lab=(u,now)=>u.st==='net'?'Çok oyunculu oynuyor'+(u.pt?' · '+dur(now-u.pt):''):u.st==='play'?'Oynuyor · '+(PM[u.m]||'Oyun')+(u.pt?' · '+dur(now-u.pt):''):u.st==='lobby'?'Çevrimiçi lobide':'Ana menüde';
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function pill(){const g=groups(),n=g.length,pl=g.filter(isPl).length,now=Date.now(),v=P.view,
+  stale=!v||(P.status!=='online'&&now-v.rcv>40000),p=$('plive'),t=$('pcnt'),b=$('pbc');if(!p||!t)return;
+ p.classList.toggle('on',!stale);
+ t.textContent=stale?(P.status==='offline'||v?'Çevrimdışı':'Bağlanılıyor…'):n+' oyuncu aktif'+(pl?' · '+pl+' oynuyor':'');
+ if(b)b.textContent=stale?'':'· '+n}
+function panel(){const now=Date.now(),v=P.view,g=groups(),st=$('pstat'),sum=$('psum'),ls=$('plist'),lg=$('plog');if(!ls||!lg||!sum||!st)return;
+ const on=P.status==='online'&&v&&now-v.rcv<40000;
+ st.textContent=on?'● Bağlı · canlı veri':(v?'● Yeniden bağlanılıyor… (son bilinen veri)':(P.status==='offline'?'● Çevrimdışı · bağlantı kurulamadı, tekrar denenecek':'● Bağlanılıyor…'));
+ st.className='s pst'+(on?' ok':'');
+ const pl=g.filter(isPl).length,lb=g.filter(x=>x.main.st==='lobby').length;
+ sum.replaceChildren(...[['Toplam aktif',g.length],['Oynuyor',pl],['Çevrimiçi lobide',lb],['Menüde',g.length-pl-lb]].map(a=>{const s=el('span',null,a[0]);s.appendChild(el('b',null,a[1]));return s}));
+ const rows=[];if(g.length){const h=el('div','pr h');['OYUNCU','DURUM','GİRİŞ','SÜRE'].forEach(x=>h.appendChild(el('span',null,x)));rows.push(h)}
+ for(const x of g){const u=x.main,r=el('div','pr'),b=el('b',null,u.name+(x.uid===uid?' (sen)':''));
+  const d=el('i','pdot'+(isPl(x)?' on':' idle'));r.appendChild(el('span','pn1')).append(d,b);
+  r.appendChild(el('span',isPl(x)?'ps pl':'ps',lab(u,now)));r.appendChild(el('span',null,hm(x.join)));r.appendChild(el('span',null,dur(now-x.join)));rows.push(r)}
+ if(!g.length)rows.push(el('p','s',on?'Şu an kimse görünmüyor.':'Veri bekleniyor…'));
+ ls.replaceChildren(...rows);
+ const lr=[];if(v)for(const e of v.log){const r=el('div','pl'),k=e.k;
+  const tx=k==='in'?e.n+' giriş yaptı':k==='out'?e.n+' ayrıldı'+(e.x>0?' · '+dur(e.x)+' kaldı':''):(e.x==='net'?e.n+' çok oyunculu oyuna girdi':e.n+' '+(PM[e.x]||'oyun')+' modunda oynamaya başladı');
+  r.append(el('time',null,hm(e.ts)),el('i','pdot k-'+k),el('span',null,tx));lr.push(r)}
+ if(!lr.length)lr.push(el('p','s','Henüz kayıtlı hareket yok.'));lg.replaceChildren(...lr)}
+const rawNick=v=>String(v==null?'':v).replace(/[\u0000-\u001f<>&"']/g,'').trim().slice(0,14);
+const AUTO=/^Oyuncu\d{3,6}$/;
+function nickNeeded(){try{if(S.nk)return false;if(S.nick&&!AUTO.test(S.nick)){S.nk=1;sv();return false}return true}catch(e){return false}}
+window.nickOk=function(){const v=rawNick($('nickin').value),e=$('nickerr');
+ if(v.length<2){e.textContent='En az 2 karakter yaz.';return}
+ try{S.nick=v;S.nk=1;sv()}catch(x){}e.textContent='';show('menu')};
+window.nickSave=function(el){const v=rawNick(el.value);
+ if(v.length<2){el.value=(typeof S!=='undefined'&&S.nick)||'';return}
+ try{S.nick=v;S.nk=1;sv()}catch(x){}el.value=v};
+window.openPlayers=function(){try{if(typeof audio==='function')audio()}catch(e){}
+ const pn=$('pnick');if(pn&&document.activeElement!==pn)pn.value=(typeof S!=='undefined'&&S.nick)||'';show('players');panel()};
+window.closePlayers=function(){show('menu')};
+
+/* ---------- başlat ---------- */
+addEventListener('pagehide',()=>{if(P.role===2&&P.conn&&P.conn.open){try{P.conn.send({t:'bye',sid:mySid})}catch(e){}}P.bye=1});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)P.sent=0});
+setInterval(tick,1000);setTimeout(elect,700);tick();
+if(nickNeeded()){show('nickask');setTimeout(()=>{const i=$('nickin');if(i)i.focus()},350)}
+})();
+</script>
+<script>
+/* F11 -> oyunu tam ekran yap / tam ekrandan çık (tarayıcının kendi F11'i yerine sayfa tam ekranı) */
+(function(){'use strict';
+const d=document,r=d.documentElement,can=()=>!!(r.requestFullscreen||r.webkitRequestFullscreen),
+ on=()=>d.fullscreenElement||d.webkitFullscreenElement;
+function tog(){try{let p;if(on())p=(d.exitFullscreen||d.webkitExitFullscreen).call(d);
+ else p=(r.requestFullscreen||r.webkitRequestFullscreen).call(r);if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+addEventListener('keydown',e=>{if((e.key==='F11'||e.code==='F11')&&can()){e.preventDefault();e.stopPropagation();if(!e.repeat)tog()}},true);
+})();
 </script></body></html>
